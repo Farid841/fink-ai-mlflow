@@ -35,11 +35,26 @@ docker compose build
 docker compose up -d
 ```
 
-If the pinned `mlflow-oidc-auth` version in `Dockerfile.mlflow` changed, migrate the database:
+### When the pinned `mlflow-oidc-auth` version changes
+
+A new version brings a new MLflow, whose database schema must be migrated. The migration
+cannot be undone: back up first. MLflow does not start on an old schema, so the migration runs
+in a one-off container, not with `exec`.
 
 ```bash
-docker compose exec mlflow mlflow db upgrade "$MLFLOW_BACKEND_STORE_URI"
+docker compose stop mlflow webhook-relay
+scripts/backup.sh                                   # Postgres dump + RustFS mirror
+docker compose build mlflow
+docker compose run --rm --entrypoint pip mlflow show mlflow sqlalchemy | grep -E "^(Name|Version)"
+docker compose run --rm --entrypoint sh mlflow -c 'mlflow db upgrade "$MLFLOW_BACKEND_STORE_URI"'
+docker compose up -d
 ```
+
+To go back: restore the Postgres dump, set the previous version in `Dockerfile.mlflow`, rebuild.
+
+`Dockerfile.mlflow` installs both Postgres drivers: SQLAlchemy 2.1 and later open
+`postgresql://` URLs with `psycopg` (v3) instead of `psycopg2`, and fail with
+`No module named 'psycopg'` without it.
 
 
 ## Layout
@@ -48,6 +63,6 @@ docker compose exec mlflow mlflow db upgrade "$MLFLOW_BACKEND_STORE_URI"
 docker-compose.yml       the whole stack
 .env.template            every variable the stack needs
 Dockerfile.mlflow        MLflow + OIDC image
-scripts/                 MLflow container entrypoint
+scripts/                 MLflow container entrypoint, backup
 webhook_relay/           relay service + manage_webhooks.py CLI
 ```

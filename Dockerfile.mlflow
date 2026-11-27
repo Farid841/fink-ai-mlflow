@@ -6,8 +6,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
+# SQLAlchemy 2.1+ connects postgresql:// URLs with psycopg (v3), not psycopg2:
+# both drivers are installed so the URL scheme does not matter.
 RUN pip install --no-cache-dir \
-    "mlflow-oidc-auth[full]==6.7.0" \
+    "mlflow-oidc-auth[full]==11.0.5" \
+    "psycopg[binary]" \
     psycopg2-binary \
     boto3
 
