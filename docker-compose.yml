@@ -53,6 +53,10 @@ services:
   rustfs-create-buckets:
     image: minio/mc:latest
     container_name: rustfs-create-buckets
+    # Passed as environment variables, not pasted into the script by Compose
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
     depends_on:
       rustfs:
         condition: service_healthy
@@ -60,9 +64,11 @@ services:
       - /bin/sh
       - -c
       - |
-        mc alias set rustfs http://rustfs:${RUSTFS_PORT} ${RUSTFS_ACCESS_KEY} ${RUSTFS_SECRET_KEY}
-        mc mb --ignore-existing rustfs/${RUSTFS_BUCKET}
-        mc mb --ignore-existing rustfs/${RUSTFS_BUCKET_DEV}
+        set -e
+        # Quoted: a secret with a space or a special character must stay one argument
+        mc alias set rustfs "http://rustfs:${RUSTFS_PORT}" "$$RUSTFS_ACCESS_KEY" "$$RUSTFS_SECRET_KEY"
+        mc mb --ignore-existing "rustfs/${RUSTFS_BUCKET}"
+        mc mb --ignore-existing "rustfs/${RUSTFS_BUCKET_DEV}"
         echo "Buckets created successfully"
     restart: "no"
 
