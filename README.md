@@ -56,6 +56,21 @@ To go back: restore the Postgres dump, set the previous version in `Dockerfile.m
 `postgresql://` URLs with `psycopg` (v3) instead of `psycopg2`, and fail with
 `No module named 'psycopg'` without it.
 
+### OIDC users and service accounts
+
+`mlflow-oidc-auth` stores users, groups, permissions and service accounts in `OIDC_USERS_DB_URI`,
+here the MLflow Postgres database (tables next to MLflow's, versions in `alembic_version_oidc`).
+They are in the `scripts/backup.sh` dump and survive rebuilds.
+
+Before this setting, they were in `/app/auth.db` (sqlite) inside the container, lost at each
+recreation. To keep a copy before switching, while the old container still runs:
+
+```bash
+docker cp mlflow-server:/app/auth.db ./auth.db.bak
+```
+
+Then recreate the service accounts (and their tokens) in the MLflow permissions UI.
+
 
 ## Layout
 
